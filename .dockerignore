@@ -1,0 +1,9 @@
+.venv
+.venv312
+node_modules
+frontend/node_modules
+.env
+qdrant_data
+qdrant_storage
+__pycache__
+*.pyc

@@ -1,0 +1,49 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment
+.venv/
+.venv312/
+.env
+
+# Qdrant
+qdrant_data/
+
+# Python artifacts
+*.pyc
+*.pyo
+__pycache__/
+dist/
+build/
+*.egg-info/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Code RAG specific
+.memory/
+.history
+*.swp
+*.swo
+*~
+
+# FastAPI static files (if any)
+static/
+
+templates/
