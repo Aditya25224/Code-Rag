@@ -5,7 +5,7 @@ import uuid
 from pathlib import Path
 from typing import List, Dict, Any
 
-from fastembed import TextEmbedding, SparseTextEmbedding
+from .embedder import EmbedderSingleton
 from qdrant_client import QdrantClient
 from qdrant_client.http import models as qmodels
 from qdrant_client.models import SparseVector
@@ -86,11 +86,6 @@ def index_chunks(
         path="./qdrant_data" if not qdrant_url else None
     )
 
-    # Initialize embedders (singletons cached)
-    dense_embedder = EmbedderSingleton.get_dense_embedder()
-    sparse_embedder = EmbedderSingleton.get_sparse_embedder()
-
-    # Use generators to batch the embedding process
     def _get_embeddings():
         for chunk in chunks:
             header = chunk['code'].split('\n')[0] if '\n' in chunk['code'] else ''
@@ -98,20 +93,21 @@ def index_chunks(
             text_to_embed = f"{header} {content}".strip()
             yield text_to_embed
 
-    dense_embeddings = list(dense_embedder.embed(_get_embeddings()))
-    sparse_embeddings = list(sparse_embedder.embed(_get_embeddings()))
+    texts = list(_get_embeddings())
+    dense_embeddings = EmbedderSingleton.embed_dense(texts)
+    sparse_embeddings = EmbedderSingleton.embed_sparse(texts)
 
     points = []
     for i, chunk in enumerate(chunks):
-        sparse_obj = sparse_embeddings[i].as_object()
+        sparse_obj = sparse_embeddings[i]
         points.append(
             qmodels.PointStruct(
                 id=str(uuid.uuid5(uuid.NAMESPACE_DNS, str(chunk['chunk_id']))),
                 vector={
-                    "": dense_embeddings[i].tolist(),
+                    "": dense_embeddings[i],
                     "bm25_sparse": qmodels.SparseVector(
-                        indices=sparse_obj['indices'].tolist(),
-                        values=sparse_obj['values'].tolist()
+                        indices=sparse_obj['indices'],
+                        values=sparse_obj['values']
                     )
                 },
                 payload={
@@ -131,7 +127,7 @@ def index_chunks(
         client.recreate_collection(
             collection_name=collection_name,
             vectors_config={
-                "": qmodels.VectorParams(size=384, distance=qmodels.Distance.COSINE)
+                "": qmodels.VectorParams(size=768, distance=qmodels.Distance.COSINE)
             },
             sparse_vectors_config={
                 'bm25_sparse': qmodels.SparseVectorParams()

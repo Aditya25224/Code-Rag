@@ -46,16 +46,14 @@ def search_hybrid(
         path="./qdrant_data" if not qdrant_url else None
     )
 
-    dense_embedder = EmbedderSingleton.get_dense_embedder()
-    sparse_embedder = EmbedderSingleton.get_sparse_embedder()
-
-    dense_query = list(dense_embedder.embed([query]))[0]
-    sparse_query = list(sparse_embedder.embed([query]))[0]
-    sparse_obj = sparse_query.as_object()
+    dense_list = EmbedderSingleton.embed_dense([query])
+    sparse_list = EmbedderSingleton.embed_sparse([query])
+    dense_query = dense_list[0]
+    sparse_obj = sparse_list[0]
 
     sparse_vec = qmodels.SparseVector(
-        indices=sparse_obj['indices'].tolist(),
-        values=sparse_obj['values'].tolist()
+        indices=sparse_obj['indices'],
+        values=sparse_obj['values']
     )
 
     # Use Qdrant query_points with Prefetch and RRF Fusion
@@ -63,7 +61,7 @@ def search_hybrid(
         collection_name=collection_name,
         prefetch=[
             qmodels.Prefetch(
-                query=dense_query.tolist(),
+                query=dense_query,
                 using="",
                 limit=top_k * 2
             ),
